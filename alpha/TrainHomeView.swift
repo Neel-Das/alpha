@@ -61,7 +61,7 @@ struct TrainHomeView: View {
                             .padding(16)
                             .id("measure")
                         sectionDivider
-                        GymYearGrid(gymDays: gymDays)
+                        GymGridPager(gymDays: gymDays)
                             .padding(16)
                             .id("access")
                         Spacer(minLength: 80)
@@ -498,15 +498,10 @@ struct TrainHomeView: View {
 
     // MARK: - Gym-days grid
 
-    /// Distinct start-of-day dates (this year) with a completed workout — the
-    /// lit cells in GymYearGrid.
+    /// Distinct start-of-day dates (all years) with a completed workout — the
+    /// lit cells in GymGridPager. Grid filters to its own year when rendering.
     private var gymDays: Set<Date> {
-        let year = calendar.component(.year, from: .now)
-        var days = Set<Date>()
-        for s in sessions where calendar.component(.year, from: s.date) == year {
-            days.insert(calendar.startOfDay(for: s.date))
-        }
-        return days
+        Set(sessions.map { calendar.startOfDay(for: $0.date) })
     }
 
     // MARK: - Start pill + workout creation
