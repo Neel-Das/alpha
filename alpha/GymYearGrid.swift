@@ -68,47 +68,62 @@ struct GymYearGrid: View {
         return cal.date(byAdding: .day, value: idx, to: first)
     }
 
-    private static func totalColumns(_ year: Int) -> Int {
-        (1...12).reduce(0) { $0 + monthColumns($1, year: year) }
+    private static let bandGap: CGFloat = 1.6   // vertical gap between the two bands (× cell)
+    /// The two rows of months: Jan–Jun on top, Jul–Dec on the bottom.
+    private static let bands: [[Int]] = [[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12]]
+
+    private static func bandColumns(_ months: [Int], year: Int) -> Int {
+        months.reduce(0) { $0 + monthColumns($1, year: year) }
     }
 
-    /// Cell size + total height for a given render width. Cell is chosen so the
-    /// 12 month-blocks (with inter-month gaps) exactly fill the width.
+    /// Widest band drives the cell size so both bands fit the width.
+    private static func maxBandColumns(_ year: Int) -> Int {
+        bands.map { bandColumns($0, year: year) }.max() ?? 27
+    }
+
+    /// Cell size + total height for a render width. Cells are sized so the wider
+    /// six-month band (with inter-month gaps) exactly fills the width; height
+    /// stacks the two bands.
     static func metrics(year: Int, width: CGFloat) -> (cell: CGFloat, gridHeight: CGFloat) {
-        let cols = totalColumns(year)
-        // width = cols*cell + intraGaps + monthGaps, all expressed in cell units.
-        let intraCount = CGFloat(max(cols - 1 - 11, 0))
-        let denom = CGFloat(cols) + intra * intraCount + monthGap * 11
+        let cols = maxBandColumns(year)
+        // Per band: 6 months → 5 inter-month gaps; the rest are intra gaps.
+        let intraCount = CGFloat(max(cols - 1 - 5, 0))
+        let denom = CGFloat(cols) + intra * intraCount + monthGap * 5
         let cell = max(2, width / denom)
-        let height = cell * CGFloat(rows) + cell * intra * CGFloat(rows - 1)
+        let oneBand = cell * CGFloat(rows) + cell * intra * CGFloat(rows - 1)
+        let height = oneBand * 2 + cell * bandGap
         return (cell, height)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Canvas { ctx, size in
-                let cols = Self.totalColumns(year)
-                let intraCount = CGFloat(max(cols - 1 - 11, 0))
-                let denom = CGFloat(cols) + Self.intra * intraCount + Self.monthGap * 11
+                let cols = Self.maxBandColumns(year)
+                let intraCount = CGFloat(max(cols - 1 - 5, 0))
+                let denom = CGFloat(cols) + Self.intra * intraCount + Self.monthGap * 5
                 let cell = max(2, size.width / denom)
                 let step = cell * (1 + Self.intra)
+                let bandHeight = step * CGFloat(Self.rows) - cell * Self.intra + cell * Self.bandGap
                 let today = Self.cal.startOfDay(for: .now)
 
-                var x: CGFloat = 0
-                for month in 1...12 {
-                    let mcols = Self.monthColumns(month, year: year)
-                    for c in 0..<mcols {
-                        for r in 0..<Self.rows {
-                            guard let d = Self.date(month: month, col: c, row: r, year: year)
-                            else { continue }
-                            let rect = CGRect(x: x + CGFloat(c) * step,
-                                              y: CGFloat(r) * step,
-                                              width: cell, height: cell)
-                            let path = Path(roundedRect: rect, cornerRadius: cell * 0.25)
-                            ctx.fill(path, with: .color(color(for: d, today: today)))
+                for (b, months) in Self.bands.enumerated() {
+                    let yOff = CGFloat(b) * bandHeight
+                    var x: CGFloat = 0
+                    for month in months {
+                        let mcols = Self.monthColumns(month, year: year)
+                        for c in 0..<mcols {
+                            for r in 0..<Self.rows {
+                                guard let d = Self.date(month: month, col: c, row: r, year: year)
+                                else { continue }
+                                let rect = CGRect(x: x + CGFloat(c) * step,
+                                                  y: yOff + CGFloat(r) * step,
+                                                  width: cell, height: cell)
+                                let path = Path(roundedRect: rect, cornerRadius: cell * 0.25)
+                                ctx.fill(path, with: .color(color(for: d, today: today)))
+                            }
                         }
+                        x += CGFloat(mcols) * step - cell * Self.intra + cell * Self.monthGap
                     }
-                    x += CGFloat(mcols) * step - cell * Self.intra + cell * Self.monthGap
                 }
             }
             .frame(height: Self.metrics(year: year,
