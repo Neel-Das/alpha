@@ -33,6 +33,7 @@ struct GymGridPager: View {
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .frame(height: metrics.gridHeight + 44)      // + footer row
+        .onChange(of: year) { _, _ in Haptics.select() }
     }
 }
 
