@@ -580,6 +580,10 @@ struct TrainHomeView: View {
         if args.contains("--log-measure") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showLogMeasure = true }
         }
+        if args.contains("--quick-start") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showQuickStart = true }
+            return
+        }
         if args.contains("--open-activities") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showActivities = true }
             return

@@ -35,7 +35,9 @@ struct ContentView: View {
             if args.contains("--routines-tab") || args.contains("--open-routine-preview") {
                 selectedTab = 1
             }
-            await SoundEffects.requestAuthorization()
+            if !args.contains("--no-prompts") {
+                await SoundEffects.requestAuthorization()
+            }
             await HealthKitManager.shared.requestAuthorizationIfNeeded()
             await HealthKitManager.shared.importBodyMass(context: context)
         }

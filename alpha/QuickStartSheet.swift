@@ -46,6 +46,21 @@ struct QuickStartSheet: View {
         .preferredColorScheme(.dark)
         .fontDesign(.monospaced)
         .safeAreaInset(edge: .bottom) { startBar }
+        .onAppear(perform: applyDebugStep)
+    }
+
+    /// CLI verification: "--qs-step movements" or "--qs-step exercises:<rawValue>"
+    /// (e.g. exercises:elbowFlexion) deep-links into the flow for screenshots.
+    private func applyDebugStep() {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "--qs-step"), args.count > i + 1 else { return }
+        let spec = args[i + 1]
+        if spec == "movements" {
+            path = [.movements]
+        } else if spec.hasPrefix("exercises:"),
+                  let m = Movement(rawValue: String(spec.dropFirst("exercises:".count))) {
+            path = [.movements, .exercises(m)]
+        }
     }
 
     // MARK: Step 1 — location
