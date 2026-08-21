@@ -36,6 +36,7 @@ struct ActiveWorkoutView: View {
     @State private var restTotal: TimeInterval = 90
     @State private var showExercisePicker = false
     @State private var showRoutinePicker = false
+    @State private var showQuickStart = false
     @State private var confirmCancel = false
     @State private var confirmFinish = false
     @State private var showMuscleCards = true
@@ -70,6 +71,9 @@ struct ActiveWorkoutView: View {
         }
         .sheet(isPresented: $showRoutinePicker) {
             RoutinePickerSheet { apply(routine: $0) }
+        }
+        .sheet(isPresented: $showQuickStart) {
+            QuickStartSheet(session: session)
         }
         .confirmationDialog("Discard this workout?", isPresented: $confirmCancel, titleVisibility: .visible) {
             Button("DISCARD WORKOUT", role: .destructive) { cancel() }
@@ -168,6 +172,13 @@ struct ActiveWorkoutView: View {
             } label: {
                 Text("Select a routine").mono(13).foregroundStyle(Theme.text)
             }
+            Text("Or").mono(13).foregroundStyle(Theme.dim).padding(.vertical, 8)
+            Button {
+                Haptics.open()
+                showQuickStart = true
+            } label: {
+                Text("Pick by location & movement").mono(13).foregroundStyle(Theme.text)
+            }
             Spacer()
         }
         .frame(maxWidth: .infinity)
@@ -180,6 +191,11 @@ struct ActiveWorkoutView: View {
                     showRoutinePicker = true
                 } label: {
                     Label("Select routine", systemImage: "list.bullet.rectangle")
+                }
+                Button {
+                    showQuickStart = true
+                } label: {
+                    Label("Pick by movement", systemImage: "figure.strengthtraining.traditional")
                 }
                 Button(role: .destructive) {
                     Haptics.warning()
