@@ -29,6 +29,7 @@ struct TrainHomeView: View {
     @State private var showLogMeasure = false
     @State private var showSettings = false
     @State private var showMeasureList = false
+    @State private var showQuickStart = false
 
     enum SetsPer: String, CaseIterable { case muscle = "Muscle", exercise = "Exercise" }
     enum OverviewMetric: String, CaseIterable, Identifiable {
@@ -86,6 +87,11 @@ struct TrainHomeView: View {
         }
         .sheet(isPresented: $showSettings) { SettingsSheet() }
         .sheet(isPresented: $showActivities) { ActivitiesSheet() }
+        .sheet(isPresented: $showQuickStart) {
+            QuickStartSheet { session in
+                presented = session
+            }
+        }
         .sheet(isPresented: $showMeasureList) { MeasurementListSheet(kind: measureKind) }
         .sheet(isPresented: $showLogMeasure) {
             LogMeasurementSheet(kind: measureKind, lastValue: measureEntries(measureKind).last?.value)
@@ -512,7 +518,7 @@ struct TrainHomeView: View {
             if let active = activeSessions.first {
                 presented = active
             } else {
-                startEmpty()
+                showQuickStart = true
             }
         } label: {
             HStack(spacing: 10) {
